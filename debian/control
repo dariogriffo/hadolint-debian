@@ -1,0 +1,27 @@
+Source: hadolint
+Section: devel
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates
+Standards-Version: 4.6.2
+Homepage: https://github.com/hadolint/hadolint
+Rules-Requires-Root: no
+
+Package: hadolint
+Architecture: amd64 arm64
+Depends: ${misc:Depends}
+Description: Dockerfile linter that also checks the shell in RUN instructions
+ hadolint parses a Dockerfile into an AST and checks it against a set of
+ best-practice rules (DL codes): pinned base image tags and package
+ versions, WORKDIR instead of cd, apt-get install -y with
+ --no-install-recommends, COPY over ADD, and many more. The shell in each
+ RUN instruction is checked with ShellCheck (SC codes), which is compiled
+ into hadolint: no shellcheck executable is needed.
+ .
+ Rules can be ignored, re-graded or required per project in
+ .hadolint.yaml, or inline with "# hadolint ignore=DL3008" comments. Output
+ formats include tty, json, checkstyle, codeclimate, gitlab_codeclimate,
+ gnu, codacy, sarif, sonarqube and junit, for editors and CI.
+ .
+ Installed as /usr/bin/hadolint, a static binary, with bash, zsh and fish
+ completions.

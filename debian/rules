@@ -1,0 +1,67 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+hadolint_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Upstream tags carry a "v" prefix (e.g. v2.17.0); the Linux assets are bare
+# binaries named hadolint-linux-<x86_64|arm64>, checked against upstream's
+# checksums.sha256 ("<sha256> *<asset>"). They are statically linked (musl),
+# with ShellCheck compiled in as a library, so there is nothing for
+# dh_shlibdeps to find and no runtime dependency. The binary is prebuilt
+# rather than compiled from the orig tarball, like the Docker path.
+override_dh_auto_build:
+	@set -e; arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64) upstream_arch=x86_64 ;; \
+		arm64) upstream_arch=arm64 ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	hadolint_RELEASE="hadolint-linux-$$upstream_arch"; \
+	URL="https://github.com/hadolint/hadolint/releases/download/v$(hadolint_VERSION)"; \
+	echo "Downloading $$hadolint_RELEASE for $(hadolint_VERSION)..."; \
+	rm -rf "$$hadolint_RELEASE"; \
+	mkdir -p "$$hadolint_RELEASE"; \
+	wget -q -O "$$hadolint_RELEASE/$$hadolint_RELEASE" "$$URL/$$hadolint_RELEASE"; \
+	wget -q -O checksums.sha256 "$$URL/checksums.sha256"; \
+	grep -E "^[0-9a-f]{64} [ *]$$hadolint_RELEASE\$$" checksums.sha256 > "$$hadolint_RELEASE.sha256"; \
+	test -s "$$hadolint_RELEASE.sha256"; \
+	(cd "$$hadolint_RELEASE" && sha256sum -c --quiet ../"$$hadolint_RELEASE.sha256"); \
+	rm -f checksums.sha256 "$$hadolint_RELEASE.sha256"; \
+	mv "$$hadolint_RELEASE/$$hadolint_RELEASE" "$$hadolint_RELEASE/hadolint"; \
+	chmod +x "$$hadolint_RELEASE/hadolint"; \
+	mkdir -p completions; \
+	"$$hadolint_RELEASE/hadolint" --bash-completion-script /usr/bin/hadolint > completions/hadolint.bash; \
+	"$$hadolint_RELEASE/hadolint" --zsh-completion-script /usr/bin/hadolint > completions/_hadolint; \
+	"$$hadolint_RELEASE/hadolint" --fish-completion-script /usr/bin/hadolint > completions/hadolint.fish; \
+	echo "$$hadolint_RELEASE" > .hadolint_release_name
+
+# The binary, the completions it printed (optparse-applicative's
+# --<shell>-completion-script) in the vendor directories, and upstream's
+# ThirdPartyNotices.txt from the orig tarball.
+override_dh_auto_install:
+	@set -e; hadolint_RELEASE=$$(cat .hadolint_release_name); \
+	install -D -m 755 "$$hadolint_RELEASE/hadolint" debian/hadolint/usr/bin/hadolint; \
+	install -D -m 644 completions/hadolint.bash debian/hadolint/usr/share/bash-completion/completions/hadolint; \
+	install -D -m 644 completions/_hadolint debian/hadolint/usr/share/zsh/vendor-completions/_hadolint; \
+	install -D -m 644 completions/hadolint.fish debian/hadolint/usr/share/fish/vendor_completions.d/hadolint.fish; \
+	install -D -m 644 ThirdPartyNotices.txt debian/hadolint/usr/share/doc/hadolint/ThirdPartyNotices.txt
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	@if [ -f .hadolint_release_name ]; then \
+		hadolint_RELEASE=$$(cat .hadolint_release_name); \
+		rm -rf "$$hadolint_RELEASE" .hadolint_release_name || true; \
+	fi
+	rm -rf completions
+
+# Keep upstream's bytes (already stripped).
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:

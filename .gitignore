@@ -1,0 +1,21 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream release artifacts
+hadolint-linux-*/
+hadolint-linux-*.sha256
+hadolint-[0-9]*/
+hadolint-src-*.tar.gz
+/extras/
+/usr/
+/DEBIAN/
+/t/
+.hadolint_release_name
+
+.idea/*
+.DS_Store

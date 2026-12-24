@@ -1,0 +1,14 @@
+hadolint (FULL_VERSION) stable; urgency=low
+
+  ## v2.17.0 (2026-12-18)
+
+  - DL3002, DL3066: resolve USER variables inherited from a parent stage and
+    match complete variable names.
+  - DL3028: check gems listed after --no-document.
+  - DL3060: accept Yarn 2+ cache mounts (~/.yarn/berry).
+  - New rule for pinning PIE packages.
+  - Heredoc parsing fixes in language-docker (#960).
+  - Switch from xml-conduit to fast-xml.
+
+  The complete upstream changelog lives at
+  https://github.com/hadolint/hadolint/releases
